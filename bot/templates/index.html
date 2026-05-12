@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Crypto Trading Bot Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0d1117;
+      color: #e6edf3;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #161b22;
+      border-bottom: 1px solid #30363d;
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { font-size: 1.2rem; color: #58a6ff; letter-spacing: 1px; }
+    .live-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #3fb950; display: inline-block;
+      margin-right: 8px; animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; } 50% { opacity: 0.3; }
+    }
+    .status-badge {
+      font-size: 0.8rem; color: #3fb950;
+      background: #1a2d1a; padding: 4px 12px;
+      border-radius: 20px; border: 1px solid #3fb950;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      padding: 24px 32px 0;
+    }
+
+    .card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      padding: 20px;
+    }
+    .card .label { font-size: 0.75rem; color: #8b949e; text-transform: uppercase; letter-spacing: 1px; }
+    .card .value { font-size: 1.8rem; font-weight: 700; margin-top: 6px; }
+    .card .sub   { font-size: 0.8rem; color: #8b949e; margin-top: 4px; }
+    .green { color: #3fb950; }
+    .red   { color: #f85149; }
+    .blue  { color: #58a6ff; }
+    .yellow{ color: #e3b341; }
+
+    .section {
+      padding: 24px 32px;
+    }
+    .section h2 {
+      font-size: 1rem;
+      color: #8b949e;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid #30363d;
+      padding-bottom: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    th {
+      text-align: left;
+      padding: 10px 14px;
+      background: #1c2128;
+      color: #8b949e;
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.5px;
+    }
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid #21262d;
+      color: #c9d1d9;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #1c2128; }
+
+    .badge {
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .badge-buy  { background: #1a2d1a; color: #3fb950; border: 1px solid #3fb950; }
+    .badge-sell { background: #2d1a1a; color: #f85149; border: 1px solid #f85149; }
+    .badge-filled { background: #1a2233; color: #58a6ff; border: 1px solid #58a6ff; }
+    .badge-error  { background: #2d1a1a; color: #f85149; }
+
+    .webhook-box {
+      background: #1c2128;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      padding: 16px 20px;
+      font-family: monospace;
+      font-size: 0.85rem;
+      color: #3fb950;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .webhook-box span { color: #8b949e; font-size: 0.75rem; }
+    .copy-btn {
+      background: #21262d;
+      border: 1px solid #30363d;
+      color: #c9d1d9;
+      padding: 6px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+    .copy-btn:hover { background: #30363d; }
+
+    .empty { text-align: center; padding: 40px; color: #484f58; font-size: 0.9rem; }
+
+    .refresh-note {
+      text-align: center;
+      font-size: 0.75rem;
+      color: #484f58;
+      padding: 16px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>&#9881; Crypto Trading Bot</h1>
+  <span class="status-badge"><span class="live-dot"></span>LIVE – Binance Testnet</span>
+</header>
+
+<!-- Stats cards -->
+<div class="grid">
+  <div class="card">
+    <div class="label">USDT Balance</div>
+    <div class="value green" id="usdt-bal">—</div>
+    <div class="sub">Testnet funds</div>
+  </div>
+  <div class="card">
+    <div class="label">BTC Balance</div>
+    <div class="value blue" id="btc-bal">—</div>
+    <div class="sub">Testnet funds</div>
+  </div>
+  <div class="card">
+    <div class="label">Total Trades</div>
+    <div class="value yellow" id="total-trades">—</div>
+    <div class="sub">All time</div>
+  </div>
+  <div class="card">
+    <div class="label">Successful Buys</div>
+    <div class="value green" id="buys">—</div>
+    <div class="sub">Filled orders</div>
+  </div>
+  <div class="card">
+    <div class="label">Successful Sells</div>
+    <div class="value red" id="sells">—</div>
+    <div class="sub">Filled orders</div>
+  </div>
+  <div class="card">
+    <div class="label">Errors</div>
+    <div class="value red" id="errors">—</div>
+    <div class="sub">Failed signals</div>
+  </div>
+</div>
+
+<!-- Webhook URL -->
+<div class="section">
+  <h2>Webhook URL (paste into TradingView)</h2>
+  <div class="webhook-box">
+    <div>
+      <span>POST →</span>
+      <span id="webhook-url" style="color:#58a6ff; margin-left:8px;">loading…</span>
+    </div>
+    <button class="copy-btn" onclick="copyWebhook()">Copy</button>
+  </div>
+</div>
+
+<!-- Trade history -->
+<div class="section">
+  <h2>Trade History</h2>
+  <div class="card" style="padding:0; overflow:hidden;">
+    <table>
+      <thead>
+        <tr>
+          <th>Time (UTC)</th>
+          <th>Signal</th>
+          <th>Symbol</th>
+          <th>Trigger Price</th>
+          <th>RSI</th>
+          <th>Qty</th>
+          <th>Status</th>
+          <th>Order ID</th>
+          <th>Filled USDT</th>
+        </tr>
+      </thead>
+      <tbody id="trades-body">
+        <tr><td colspan="9" class="empty">Loading…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="refresh-note">Auto-refreshes every 10 seconds</div>
+
+<script>
+  // Detect current host so it works locally and via ngrok
+  const BASE = window.location.origin;
+
+  document.getElementById('webhook-url').textContent = BASE + '/webhook';
+
+  function copyWebhook() {
+    navigator.clipboard.writeText(BASE + '/webhook');
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 2000);
+  }
+
+  async function fetchStats() {
+    try {
+      const [summary, balances] = await Promise.all([
+        fetch('/summary').then(r => r.json()),
+        fetch('/balances').then(r => r.json()),
+      ]);
+      document.getElementById('total-trades').textContent = summary.total_trades;
+      document.getElementById('buys').textContent         = summary.successful_buys;
+      document.getElementById('sells').textContent        = summary.successful_sells;
+      document.getElementById('errors').textContent       = summary.errors;
+      document.getElementById('usdt-bal').textContent     = parseFloat(balances.USDT).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+      document.getElementById('btc-bal').textContent      = parseFloat(balances.BTC).toFixed(5);
+    } catch(e) { console.error('Stats fetch failed', e); }
+  }
+
+  async function fetchTrades() {
+    try {
+      const trades = await fetch('/trades?limit=20').then(r => r.json());
+      const tbody = document.getElementById('trades-body');
+
+      if (!trades.length) {
+        tbody.innerHTML = '<tr><td colspan="9" class="empty">No trades yet — waiting for TradingView signals…</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = trades.map(t => {
+        const sig    = t.signal === 'buy'
+          ? '<span class="badge badge-buy">BUY</span>'
+          : '<span class="badge badge-sell">SELL</span>';
+        const status = t.error
+          ? `<span class="badge badge-error">ERROR</span>`
+          : `<span class="badge badge-filled">${t.order_status || 'FILLED'}</span>`;
+        const time   = t.timestamp ? t.timestamp.replace('T', ' ').slice(0,19) : '—';
+        const filled = t.cummulative_quote_qty
+          ? '$' + parseFloat(t.cummulative_quote_qty).toFixed(2)
+          : t.error || '—';
+
+        return `<tr>
+          <td>${time}</td>
+          <td>${sig}</td>
+          <td>${t.symbol}</td>
+          <td>${t.trigger_price ? '$' + parseFloat(t.trigger_price).toLocaleString() : '—'}</td>
+          <td>${t.rsi_at_signal || '—'}</td>
+          <td>${t.quantity}</td>
+          <td>${status}</td>
+          <td style="font-size:0.75rem;color:#8b949e">${t.order_id || '—'}</td>
+          <td>${filled}</td>
+        </tr>`;
+      }).join('');
+    } catch(e) { console.error('Trades fetch failed', e); }
+  }
+
+  function refresh() { fetchStats(); fetchTrades(); }
+  refresh();
+  setInterval(refresh, 10000);
+</script>
+</body>
+</html>

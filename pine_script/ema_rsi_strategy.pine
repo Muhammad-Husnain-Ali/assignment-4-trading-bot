@@ -1,0 +1,65 @@
+//@version=5
+strategy(
+     title         = "EMA Crossover + RSI Trading Bot",
+     shorttitle    = "EMA+RSI Bot",
+     overlay       = true,
+     initial_capital    = 10000,
+     default_qty_type   = strategy.percent_of_equity,
+     default_qty_value  = 10,
+     commission_type    = strategy.commission.percent,
+     commission_value   = 0.1
+ )
+
+// ─── INPUTS ───────────────────────────────────────────────────────────────────
+fastLen      = input.int(9,  "Fast EMA Period",  minval=1, group="EMA Settings")
+slowLen      = input.int(21, "Slow EMA Period",  minval=1, group="EMA Settings")
+rsiLen       = input.int(14, "RSI Period",       minval=1, group="RSI Settings")
+rsiOB        = input.int(70, "RSI Overbought",   minval=50, maxval=100, group="RSI Settings")
+rsiOS        = input.int(30, "RSI Oversold",     minval=0,  maxval=50,  group="RSI Settings")
+tradeSymbol  = input.string("BTCUSDT", "Symbol for Webhook", group="Webhook Settings")
+
+// ─── INDICATORS ───────────────────────────────────────────────────────────────
+emaFast = ta.ema(close, fastLen)
+emaSlow = ta.ema(close, slowLen)
+rsi     = ta.rsi(close, rsiLen)
+
+// ─── SIGNAL CONDITIONS ────────────────────────────────────────────────────────
+// Buy  : fast EMA crosses ABOVE slow EMA AND RSI is not overbought
+// Sell : fast EMA crosses BELOW slow EMA AND RSI is not oversold
+buySignal  = ta.crossover(emaFast, emaSlow)  and rsi < rsiOB
+sellSignal = ta.crossunder(emaFast, emaSlow) and rsi > rsiOS
+
+// ─── STRATEGY EXECUTION ───────────────────────────────────────────────────────
+buyMsg  = '{"signal":"buy","symbol":"'  + tradeSymbol + '","price":' + str.tostring(math.round(close, 2)) + ',"rsi":' + str.tostring(math.round(rsi, 2)) + ',"timestamp":' + str.tostring(timenow) + '}'
+sellMsg = '{"signal":"sell","symbol":"' + tradeSymbol + '","price":' + str.tostring(math.round(close, 2)) + ',"rsi":' + str.tostring(math.round(rsi, 2)) + ',"timestamp":' + str.tostring(timenow) + '}'
+
+if buySignal
+    strategy.entry("Long", strategy.long, alert_message=buyMsg)
+
+if sellSignal
+    strategy.close("Long", comment="EMA Cross Down", alert_message=sellMsg)
+    strategy.entry("Short", strategy.short, alert_message=sellMsg)
+
+if ta.crossover(emaFast, emaSlow) and strategy.position_size < 0
+    strategy.close("Short", comment="EMA Cross Up", alert_message=buyMsg)
+
+// ─── VISUALS ──────────────────────────────────────────────────────────────────
+plot(emaFast, "Fast EMA (9)",  color=color.new(color.blue,   0), linewidth=2)
+plot(emaSlow, "Slow EMA (21)", color=color.new(color.orange, 0), linewidth=2)
+
+plotshape(buySignal,  title="Buy Signal",  style=shape.triangleup,   location=location.belowbar, color=color.new(color.green, 0), size=size.small, text="BUY")
+plotshape(sellSignal, title="Sell Signal", style=shape.triangledown,  location=location.abovebar, color=color.new(color.red,   0), size=size.small, text="SELL")
+
+bgcolor(buySignal  ? color.new(color.green, 88) : na, title="Buy Background")
+bgcolor(sellSignal ? color.new(color.red,   88) : na, title="Sell Background")
+
+// ─── RSI PANEL ────────────────────────────────────────────────────────────────
+var rsiPanel = display.none
+hline(rsiOB, "Overbought", color.red,    linestyle=hline.style_dashed)
+hline(rsiOS, "Oversold",   color.green,  linestyle=hline.style_dashed)
+hline(50,    "Midline",    color.gray,   linestyle=hline.style_dotted)
+plot(rsi, "RSI", color=color.purple, display=display.pane)
+
+// ─── ALERTS ───────────────────────────────────────────────────────────────────
+alertcondition(buySignal,  title="BUY Alert",  message='{"signal":"buy","symbol":"BTCUSDT","price":{{close}},"rsi":{{plot_0}},"timestamp":{{timenow}}}')
+alertcondition(sellSignal, title="SELL Alert", message='{"signal":"sell","symbol":"BTCUSDT","price":{{close}},"rsi":{{plot_0}},"timestamp":{{timenow}}}')
